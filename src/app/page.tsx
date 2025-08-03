@@ -1,103 +1,201 @@
+// app/page.tsx
+'use client'
+
 import Image from "next/image";
+import Starfield from "./components/starfield";
+import { ColoredTextCard } from "./components/cards";
+import { SubPageLander } from "./components/navigation";
+import { useState } from "react";
 
-export default function Home() {
+export default function Page() {
+  const [steamId, setSteamId] = useState('')
+  const [caseId, setCaseId]   = useState('')
+  const [result, setResult]   = useState<any>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError]     = useState<string | null>(null)
+
+  async function searchSteam(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/search/steamid', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ steamid: steamId }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Lookup failed')
+      setResult(data.bans)
+    } catch (err: any) {
+      setResult(null)
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function searchCase(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/search/caseid', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ caseid: caseId }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Lookup failed')
+      setResult(data.bans)
+    } catch (err: any) {
+      setResult(null)
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <>
+      {/* Starfield */}
+      <div className="absolute inset-0 z-0 pointer-events-none"></div>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      <div className="relative h-64">
+        <div className="absolute inset-0">
+          <div className="relative h-full w-full bg-slate-950 ">
+            <div className="fadeInSlowly [&>div]:absolute [&>div]:inset-0 [&>div]:bg-[radial-gradient(circle_800px_at_50%_500px,#17006180,transparent)]">
+              <Starfield />
+            </div>
+          </div>
+        </div>
+        <SubPageLander
+          title="BAN LOOKUP"
+          description="Search for player bans across all Mayhem Industries servers."
+        />
+      </div>
+
+      {/* Text below the main area */}
+      <main className="grid grid-cols-1 md:grid-cols-1 gap-8 relative z-10 ml-8 mr-8 lg:ml-36 lg:mr-36 xl:ml-96 xl:mr-96">
+        <div className="grid grid-cols-1 md:grid-cols-1 xl:grid-cols-1 gap-8 relative z-10 mt-8">
+          <ColoredTextCard
+            title={
+              <span className="text-2xl lg:text-4xl text-center font-semibold text-white">
+                Lookup Ban
+              </span>
+            }
+            properties={"bg-slate-800"}
+            description={
+              <div className="flex flex-col gap-8">
+                {/* Search by Steam/Crossplay ID */}
+                
+                <form onSubmit={searchSteam} className="flex flex-col gap-2 bg-slate-900 p-6 rounded-lg space-y-2 ">
+                  <label className="text-white font-semibold text-lg">
+                    Search by Steam/Crossplay ID
+                  </label>
+                  <input
+                    id="steamId"
+                    type="text"
+                    value={steamId}
+                    onChange={e => setSteamId(e.target.value)}
+                    className="p-2 rounded bg-slate-800 text-white"
+                    placeholder="Enter Steam/Crossplay ID"
+                  />
+                  <button
+                    type="submit"
+                    className="mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded"
+                  >
+                    {loading ? 'Searching…' : 'Search'}
+                  </button>
+                </form>
+                <form onSubmit={searchCase} className="flex flex-col gap-2 bg-slate-900 p-6 rounded-lg space-y-2 ">
+                  <label className="text-white font-semibold text-lg">
+                    Search by Case ID
+                  </label>
+                  <input
+                    id="caseId"
+                    type="text"
+                    value={caseId}
+                    onChange={e => setCaseId(e.target.value)}
+                    className="p-2 rounded bg-slate-800 text-white"
+                    placeholder="Enter Case ID"
+                  />
+                  <button
+                    type="submit"
+                    className="mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded"
+                  >
+                    {loading ? 'Searching…' : 'Search'}
+                  </button>
+                </form>
+
+                {error && (
+          <p className="text-red-500 mb-4 text-center text-2xl font-bold">
+            {error}
+          </p>
+        )}
+        
+        {result && (
+              <ColoredTextCard
+              title="Search Results"
+              properties="bg-slate-800"
+              description={
+                loading ? (
+                  <p className="text-white">Loading...</p>
+                ) : error ? (
+                  <p className="text-red-500">{error}</p>
+                ) : result && result.length === 0 ? (
+                  <p className="text-white text-2xl text-center font-bold">No bans found.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {result && result.map((ban: any) => ( 
+                      <div key={ban.CaseID} className="bg-slate-900 p-4 rounded-lg shadow-2xl">
+                        <h2 className="text-xl font-bold mb-2"><a href={`/${ban.CaseID}`} className="text-blue-400 hover:underline">
+              Case ID: {ban.CaseID}</a></h2>
+                        
+                        <hr
+                        className="mt-4 mb-4 w-50 rounded-2xl"
+                          style={{
+                              color: "#334155",
+                              backgroundColor: "#334155",
+                              height: 5
+                          }}
+                      />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+                          <dt className="font-semibold">SteamID</dt>
+                          <dd>{ban.SteamID}</dd>
+
+                          <dt className="font-semibold">Banned On</dt>
+                          <dd>{new Date(ban.BannedDate).toLocaleString()}</dd>
+
+                          <dt className="font-semibold">Expires</dt>
+                          <dd>{ban.ExpireDate ? new Date(ban.ExpireDate).toLocaleString() : "Never"}</dd>
+
+                          <dt className="font-semibold">Reason</dt>
+                          <dd>{ban.Reason}</dd>
+
+                          <dt className="font-semibold">Permanent</dt>
+                          <dd>{ban.IsPermanent ? "Yes" : "No"}</dd>
+
+                          <dt className="font-semibold">Expired</dt>
+                          <dd>{ban.IsExpired ? "Yes" : "No"}</dd>
+
+                          <dt className="font-semibold">Enforce IP</dt>
+                          <dd>{ban.EnforceIP ? "Yes" : "No"}</dd>
+                        </div>
+                        
+                      </div>
+                      
+                    ))}
+                  </div>
+                )
+              }
+            ></ColoredTextCard>
+            )}
+              </div>
+            }
+          ></ColoredTextCard>
         </div>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+    </>
+  )
 }
