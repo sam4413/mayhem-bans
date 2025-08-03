@@ -33,20 +33,29 @@ type Ban = {
   EnforceIP:   boolean
 }
 
+// ← Updated signature to include searchParams (avoids Next.js build error)
 export default async function BanPage({
   params,
+  searchParams,
 }: {
   params: { caseid: string }
+  searchParams: Record<string, string | string[] | undefined>
 }) {
   // ─── Rate‐limit check ──────────────────────────────────────────────────────
   const hdrs       = await headers()
-  const ip         = (hdrs.get("x-forwarded-for")?.split(",")[0] || hdrs.get("x-real-ip") || "unknown").trim()
-  const now        = Date.now()
-  const windowStart= now - WINDOW_SIZE_MS
-  const timestamps = ipRateLimitMap.get(ip) || []
-  const recent     = timestamps.filter(ts => ts > windowStart)
+  const ip         = (
+    hdrs.get("x-forwarded-for")?.split(",")[0] ||
+    hdrs.get("x-real-ip") ||
+    "unknown"
+  ).trim()
+
+  const now         = Date.now()
+  const windowStart = now - WINDOW_SIZE_MS
+  const timestamps  = ipRateLimitMap.get(ip) || []
+  const recent      = timestamps.filter(ts => ts > windowStart)
   recent.push(now)
   ipRateLimitMap.set(ip, recent)
+
   if (recent.length > MAX_REQUESTS) {
     throw new Response("Too Many Requests", { status: 429 })
   }
@@ -75,7 +84,10 @@ export default async function BanPage({
       <div className="relative z-10 flex flex-col items-center justify-center text-center min-h-screen px-4 py-16">
         {/* Big Title */}
         <h1 className="text-4xl xl:text-8xl lg:text-6xl md:text-4xl font-bold tracking-tight text-white">
-          <span data-ban-title className="lexend-mega-landing bg-rose-600 bg-clip-text text-transparent">
+          <span
+            data-ban-title
+            className="lexend-mega-landing bg-rose-600 bg-clip-text text-transparent"
+          >
             {ban.IsExpired
               ? "BAN EXPIRED"
               : ban.IsPermanent
@@ -93,8 +105,12 @@ export default async function BanPage({
 
         {/* Ban Info Container */}
         <div className="w-full max-w-2xl space-y-6 bg-opacity-75 rounded-lg">
-          <ColoredTextCard 
-            title={<span className="text-3xl font-bold text-white">BAN DETAILS</span>} 
+          <ColoredTextCard
+            title={
+              <span className="text-3xl font-bold text-white">
+                BAN DETAILS
+              </span>
+            }
             properties="bg-slate-800 shadow-2xl"
             description={
               <>
@@ -105,16 +121,21 @@ export default async function BanPage({
                     data-expire={ban.ExpireDate}
                     className="text-lg sm:text-xl text-yellow-300 font-medium"
                   >
-                    Expires in: <span id="countdown-text">Loading…</span>
+                    Expires in:{" "}
+                    <span id="countdown-text">Loading…</span>
                   </p>
                 )}
-                {ban.IsExpired ? <p className="text-lg sm:text-xl text-red-400 font-semibold">This ban has already expired.</p> : null}
+                {ban.IsExpired && (
+                  <p className="text-lg sm:text-xl text-red-400 font-semibold">
+                    This ban has already expired.
+                  </p>
+                )}
 
                 {/* Steam Mini-Profile Iframe */}
                 <div className="flex justify-center my-4">
                   <div
                     className="overflow-hidden rounded-md w-full max-w-xs"
-                    style={{ aspectRatio: '1/1' }}
+                    style={{ aspectRatio: "1/1" }}
                   >
                     <iframe
                       id="steamFrame"
@@ -124,38 +145,50 @@ export default async function BanPage({
                       height="100%"
                       className="block border-0"
                       scrolling="no"
-                      style={{ overflow: 'hidden' }}
+                      style={{ overflow: "hidden" }}
                     />
                   </div>
                 </div>
 
-                {/* Details Grid */}
-                <p className="text-center text-3xl font-bold">Reason:<br /><span className="font-normal text-xl text-lime-300">{ban.Reason}</span></p>
+                {/* Details & Appeal */}
+                <p className="text-center text-3xl font-bold">
+                  Reason:
+                  <br />
+                  <span className="font-normal text-xl text-lime-300">
+                    {ban.Reason}
+                  </span>
+                </p>
                 <br />
-                <p className="text-center text-2xl font-bold">Case ID: <span className="text-lime-300">{ban.CaseID}</span><br />
-                <span className="font-normal text-xl">Please make sure to save your Case ID to look up or appeal your ban!</span></p>
+                <p className="text-center text-2xl font-bold">
+                  Case ID:{" "}
+                  <span className="text-lime-300">{ban.CaseID}</span>
+                  <br />
+                  <span className="font-normal text-xl">
+                    Please save your Case ID to look up or appeal your ban!
+                  </span>
+                </p>
                 <hr
-                        className="mt-4 mb-4 mx-auto w-50 justify-center rounded-2xl"
-                          style={{
-                              color: "#334155",
-                              backgroundColor: "#334155",
-                              height: 5
-                          }}
-                      />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-white text-sm sm:text-base shadow-2xl rounded-2xl p-5  bg-slate-950">
-                  
-                  
+                  className="mt-4 mb-4 mx-auto w-50 justify-center rounded-2xl"
+                  style={{
+                    color: "#334155",
+                    backgroundColor: "#334155",
+                    height: 5,
+                  }}
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-white text-sm sm:text-base shadow-2xl rounded-2xl p-5 bg-slate-950">
                   <div className="font-bold">Steam / Console ID</div>
                   <div>{ban.SteamID}</div>
-
                   <div className="font-bold">Banned On</div>
-                  <div>{new Date(ban.BannedDate).toLocaleString()}</div>
-
+                  <div>
+                    {new Date(ban.BannedDate).toLocaleString()}
+                  </div>
                   <div className="font-bold">Expires</div>
-                  <div>{ban.ExpireDate ? new Date(ban.ExpireDate).toLocaleString() : "Never"}</div>
-
-                  
-
+                  <div>
+                    {ban.ExpireDate
+                      ? new Date(ban.ExpireDate).toLocaleString()
+                      : "Never"}
+                  </div>
                   <div className="font-bold">IP Ban</div>
                   <div>{ban.EnforceIP ? "Yes" : "No"}</div>
                 </div>

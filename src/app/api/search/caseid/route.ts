@@ -19,6 +19,9 @@ const WINDOW_SIZE_IN_MS  = parseInt(process.env.RATE_LIMIT_WINDOW_MS || '60000',
 const ipRateLimitMap = new Map<string, number[]>()
 
 export async function POST(request: Request) {
+    try {
+
+    
   // 1) identify the client IP
   const ip = (request.headers.get('x-forwarded-for')?.split(',')[0]
             || request.headers.get('x-real-ip')
@@ -53,6 +56,11 @@ export async function POST(request: Request) {
     `SELECT * FROM "bans" WHERE "CaseID" = $1`,
     [caseid]
   )
-
   return NextResponse.json({ bans: rows })
+  } catch (error) {
+    console.error('Error processing request:', error)
+    return NextResponse.json({ error: 'Invalid input!' }, { status: 500 })
+}
+
+  
 }
